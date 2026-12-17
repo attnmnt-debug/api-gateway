@@ -1,3 +1,24 @@
 spring:
   application:
-    name: api-gateway
+    name: api-gateway #
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            # Маршрут №1: проксируем все запросы к файлам в сервис FlowManager
+            - id: flow-manager-route
+              uri: lb://flow-manager         # lb = Load Balancer: Gateway сам спросит у Eureka адрес FLOW-MANAGER и сбалансирует нагрузку
+              predicates:
+                - Path=/api/files/**         # Условие (предикат): если путь запроса начинается с /api/files/, отправляем его по этому маршруту
+
+server:
+  port: 8090 # Внешний единый входной порт шлюза (Eureka на 8761, FlowManager на 8080, FileConverter на 8081)
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
