@@ -1,20 +1,42 @@
 spring:
   application:
-    name: api-gateway #
+    name: api-gateway
+
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: api-gateway-client
+            client-secret: ${KEYCLOAK_CLIENT_SECRET:1NtAWXhyM1pZvgHxywitYpj0IePUUQHH}
+            authorization-grant-type: authorization_code
+            scope:
+              - openid
+              - profile
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+        provider:
+          keycloak:
+            issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/converter-realm}
+
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/converter-realm}
 
   cloud:
     gateway:
       server:
         webflux:
+          default-filters:
+            - TokenRelay=
           routes:
-            # Маршрут №1: проксируем все запросы к файлам в сервис FlowManager
             - id: flow-manager-route
-              uri: lb://flow-manager         # lb = Load Balancer: Gateway сам спросит у Eureka адрес FLOW-MANAGER и сбалансирует нагрузку
+              uri: lb://flow-manager
               predicates:
-                - Path=/api/files/**         # Условие (предикат): если путь запроса начинается с /api/files/, отправляем его по этому маршруту
+                - Path=/api/files/**
 
 server:
-  port: 8090 # Внешний единый входной порт шлюза (Eureka на 8761, FlowManager на 8080, FileConverter на 8081)
+  port: 8090
 
 eureka:
   client:

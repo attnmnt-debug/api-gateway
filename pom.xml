@@ -31,10 +31,24 @@
 		<spring-cloud.version>2025.1.5</spring-cloud.version>
 	</properties>
 	<dependencies>
+
+		<!-- Позволяет API Gateway выступать как OAuth2 Client (логин пользователя через Keycloak) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-oauth2-client</artifactId>
+		</dependency>
+
+		<!-- Позволяет API Gateway выступать как Resource Server (проверка JWT-токенов на входящих запросах) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-gateway-server-webflux</artifactId>
 		</dependency>
+
 		<dependency>
 			<groupId>org.springframework.cloud</groupId>
 			<artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
