@@ -24,22 +24,24 @@ public class UserLoginHeaderFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+
+        ServerHttpRequest sanitizedRequest = exchange.getRequest().mutate()
+                .headers(headers -> headers.remove(USER_LOGIN_HEADER))
+                .build();
+        ServerWebExchange sanitizedExchange = exchange.mutate().request(sanitizedRequest).build();
+
         return ReactiveSecurityContextHolder.getContext()
                 .mapNotNull(SecurityContext::getAuthentication)
-                .flatMap(auth -> {
-                        String login = extractLogin(auth);
-                        if (login != null && !login.isEmpty()) {
-                            ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
-                                    .headers(headers -> {
-                                        headers.remove(USER_LOGIN_HEADER);
-                                        headers.add(USER_LOGIN_HEADER, login);
-                                    })
-                                    .build();
-                            return chain.filter(exchange.mutate().request(mutatedRequest).build());
-                        }
-                        return chain.filter(exchange);
+                .mapNotNull(this::extractLogin)
+                .filter(login -> !login.isBlank())
+                .map(login -> {
+                    ServerHttpRequest authenticatedRequest = sanitizedExchange.getRequest().mutate()
+                            .header(USER_LOGIN_HEADER, login)
+                            .build();
+                    return sanitizedExchange.mutate().request(authenticatedRequest).build();
                 })
-                .switchIfEmpty(chain.filter(exchange));
+                .defaultIfEmpty(sanitizedExchange)
+                .flatMap(chain::filter);
     }
 
     private @Nullable String extractLogin(Authentication authentication) {
